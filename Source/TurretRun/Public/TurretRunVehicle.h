@@ -34,6 +34,22 @@ public:
 	
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite)
 	class UStaticMeshComponent* RearRightWheel;
+	
+	UPROPERTY(EditAnywhere, Category = "Arcade Physics")
+	float DriveForce = 500000.0f;
+	
+	UPROPERTY(EditAnywhere, Category = "Arcade Physics")
+	float SteerTorque = 500000.0f;
+	
+	UFUNCTION(BlueprintCallable)
+	void Drive(float InputValue);
+	
+	UFUNCTION(BlueprintCallable)
+	void Steer(float InputValue);
+	
+private:
+	float ForwardInput = 0;
+	float RightInput = 0;
 protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
