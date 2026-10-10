@@ -23,6 +23,17 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite)
 	class USkeletalMeshComponent* TurretMesh;
 	
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite)
+	class UStaticMeshComponent* FrontLeftWheel;
+	
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite)
+	class UStaticMeshComponent* FrontRightWheel;
+	
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite)
+	class UStaticMeshComponent* RearLeftWheel;
+	
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite)
+	class UStaticMeshComponent* RearRightWheel;
 protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
