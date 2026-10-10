@@ -4,6 +4,8 @@
 #include "TurretRunVehicle.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "EnhancedInputComponent.h"
+#include "EnhancedInputSubsystems.h"
 
 
 // Sets default values
@@ -33,28 +35,24 @@ ATurretRunVehicle::ATurretRunVehicle()
 
 }
 
-void ATurretRunVehicle::Drive(float InputValue)
-{
-	ForwardInput = InputValue;
-}
-
-void ATurretRunVehicle::Steer(float InputValue)
-{
-	RightInput = InputValue;
-}
-
 // Called when the game starts or when spawned
 void ATurretRunVehicle::BeginPlay()
 {
 	Super::BeginPlay();
-	
+	if (APlayerController* PlayerController = Cast<APlayerController>(GetController()))
+	{
+		if (UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PlayerController->GetLocalPlayer()))
+		{
+			Subsystem->AddMappingContext(VehicleMappingContext, 0);
+		}
+	}
 }
 
 // Called every frame
 void ATurretRunVehicle::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-	FVector PushForce = ChassisMesh->GetForwardVector() * ForwardInput * DeltaTime;
+	FVector PushForce = ChassisMesh->GetForwardVector() * ForwardInput * DriveForce;
 	ChassisMesh -> AddForce(PushForce);
 	
 	FVector TurnTorque = FVector(0.0f,0.0f, RightInput * SteerTorque);
@@ -66,6 +64,23 @@ void ATurretRunVehicle::Tick(float DeltaTime)
 void ATurretRunVehicle::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 {
 	Super::SetupPlayerInputComponent(PlayerInputComponent);
+	if (UEnhancedInputComponent* EnhancedInputComponent = Cast<UEnhancedInputComponent>(PlayerInputComponent))
+	{
+		EnhancedInputComponent->BindAction(DriveAction, ETriggerEvent::Triggered, this, &ATurretRunVehicle::Drive);
+		EnhancedInputComponent->BindAction(DriveAction, ETriggerEvent::Completed, this, &ATurretRunVehicle::Drive);
+		
+		EnhancedInputComponent->BindAction(SteerAction, ETriggerEvent::Triggered, this, &ATurretRunVehicle::Steer);
+		EnhancedInputComponent->BindAction(SteerAction, ETriggerEvent::Completed, this, &ATurretRunVehicle::Steer);
+	}
+}
 
+void ATurretRunVehicle::Drive(const FInputActionValue& Value)
+{
+	ForwardInput = Value.Get<float>();
+}
+
+void ATurretRunVehicle::Steer(const FInputActionValue& Value)
+{
+	RightInput = Value.Get<float>();
 }
 

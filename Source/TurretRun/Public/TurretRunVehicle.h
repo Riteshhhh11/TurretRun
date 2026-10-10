@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Pawn.h"
+#include "InputActionValue.h"
 #include "TurretRunVehicle.generated.h"
 
 UCLASS()
@@ -41,11 +42,20 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Arcade Physics")
 	float SteerTorque = 500000.0f;
 	
-	UFUNCTION(BlueprintCallable)
-	void Drive(float InputValue);
+	UPROPERTY(EditAnywhere, Category = "Input")
+	class UInputMappingContext* VehicleMappingContext;
+	
+	UPROPERTY(EditAnywhere, Category = "Input")
+	class UInputAction* DriveAction;
+	
+	UPROPERTY(EditAnywhere, Category = "Input")
+	class UInputAction* SteerAction;
 	
 	UFUNCTION(BlueprintCallable)
-	void Steer(float InputValue);
+	void Drive(const FInputActionValue& value);
+	
+	UFUNCTION(BlueprintCallable)
+	void Steer(const FInputActionValue& value);
 	
 private:
 	float ForwardInput = 0;
