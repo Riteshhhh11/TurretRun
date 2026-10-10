@@ -2,10 +2,18 @@
 
 
 #include "TurretRunVehicle.h"
+#include "Components/StaticMeshComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+
 
 // Sets default values
 ATurretRunVehicle::ATurretRunVehicle()
 {
+	ChassisMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ChassisMesh"));
+	RootComponent = ChassisMesh; 
+
+	TurretMesh = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("TurretMesh"));
+	TurretMesh -> SetupAttachment(ChassisMesh, TEXT("TurretSocket"));
  	// Set this pawn to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
 	PrimaryActorTick.bCanEverTick = true;
 

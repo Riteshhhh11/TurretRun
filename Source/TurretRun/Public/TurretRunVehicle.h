@@ -14,7 +14,15 @@ class TURRETRUN_API ATurretRunVehicle : public APawn
 public:
 	// Sets default values for this pawn's properties
 	ATurretRunVehicle();
-
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	float MaxHealth = 100.0f;
+	
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite)
+	class UStaticMeshComponent* ChassisMesh;
+	
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite)
+	class USkeletalMeshComponent* TurretMesh;
+	
 protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
