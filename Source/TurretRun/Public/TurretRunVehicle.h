@@ -15,6 +15,12 @@ class TURRETRUN_API ATurretRunVehicle : public APawn
 public:
 	// Sets default values for this pawn's properties
 	ATurretRunVehicle();
+	UPROPERTY(EditAnywhere, Category = "Arcade Physics")
+	float DriveForce = 500000.0f;
+	
+	UPROPERTY(EditAnywhere, Category = "Arcade Physics")
+	float SteerTorque = 500000.0f;
+	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	float MaxHealth = 100.0f;
 	
@@ -36,11 +42,11 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite)
 	class UStaticMeshComponent* RearRightWheel;
 	
-	UPROPERTY(EditAnywhere, Category = "Arcade Physics")
-	float DriveForce = 500000.0f;
+	UPROPERTY(VisibleAnywhere, Category = "Camera")
+	class USpringArmComponent* SpringArm;
 	
-	UPROPERTY(EditAnywhere, Category = "Arcade Physics")
-	float SteerTorque = 500000.0f;
+	UPROPERTY(VisibleAnywhere, Category = "Camera")
+	class UCameraComponent* FollowCamera;
 	
 	UPROPERTY(EditAnywhere, Category = "Input")
 	class UInputMappingContext* VehicleMappingContext;

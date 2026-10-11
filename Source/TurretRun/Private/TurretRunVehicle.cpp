@@ -2,6 +2,8 @@
 
 
 #include "TurretRunVehicle.h"
+#include "GameFramework/SpringArmComponent.h"
+#include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "EnhancedInputComponent.h"
@@ -30,6 +32,17 @@ ATurretRunVehicle::ATurretRunVehicle()
 	
 	RearRightWheel = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("RearRightWheel_Socket"));
 	RearRightWheel -> SetupAttachment(ChassisMesh, TEXT("RearRightWheel_Socket"));
+	
+	SpringArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("SpringArm"));
+	SpringArm -> SetupAttachment(ChassisMesh);
+	SpringArm -> TargetArmLength = 600.0f;
+	SpringArm -> SetRelativeRotation(FRotator(-20.0f, 0.0f, 0.0f));
+	SpringArm -> bInheritPitch = false;
+	SpringArm -> bInheritRoll = false;
+	
+	FollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FollowCamera"));
+	FollowCamera->SetupAttachment(SpringArm, USpringArmComponent::SocketName);
+	
  	// Set this pawn to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
 	PrimaryActorTick.bCanEverTick = true;
 
@@ -52,10 +65,12 @@ void ATurretRunVehicle::BeginPlay()
 void ATurretRunVehicle::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-	FVector PushForce = ChassisMesh->GetForwardVector() * ForwardInput * DriveForce;
+	float CarMass = ChassisMesh->GetMass();
+	
+	FVector PushForce = ChassisMesh->GetRightVector() * ForwardInput * DriveForce * CarMass;
 	ChassisMesh -> AddForce(PushForce);
 	
-	FVector TurnTorque = FVector(0.0f,0.0f, RightInput * SteerTorque);
+	FVector TurnTorque = FVector(0.0f,0.0f, RightInput * SteerTorque * CarMass);
 	ChassisMesh->AddTorqueInDegrees(TurnTorque);
 
 }
