@@ -34,6 +34,21 @@ ATurretRunVehicle::ATurretRunVehicle()
 	RearRightWheel = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("RearRightWheel_Socket"));
 	RearRightWheel -> SetupAttachment(ChassisMesh, TEXT("RearRightWheel_Socket"));
 	
+	RearTailLight = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("RearTailLight_Socket"));
+	RearTailLight -> SetupAttachment(ChassisMesh, TEXT("RearTailLight_Socket"));
+	
+	FrontHeadLight = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FrontHeadLight_Socket"));
+	FrontHeadLight -> SetupAttachment(ChassisMesh, TEXT("FrontHeadLight_Socket"));
+	
+	FrontGrill = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FrontGrill_Socket"));
+	FrontGrill -> SetupAttachment(ChassisMesh, TEXT("FrontGrill_Socket"));
+	
+	Spoiler = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Spoiler_Socket"));
+	Spoiler -> SetupAttachment(ChassisMesh, TEXT("Spoiler_Socket"));
+	
+	SideMirrors = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("SideMirrors_Socket"));
+	SideMirrors -> SetupAttachment(ChassisMesh, TEXT("SideMirrors_Socket"));
+	
 	SpringArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("SpringArm"));
 	SpringArm -> SetupAttachment(ChassisMesh);
 	SpringArm -> TargetArmLength = 600.0f;
@@ -89,21 +104,37 @@ void ATurretRunVehicle::Tick(float DeltaTime)
 	
 	CurrentSteeringInput = FMath::FInterpTo(CurrentSteeringInput, FMath::Clamp(RightInput, -1.0f, 1.0f), DeltaTime, SteeringResponse);
 
-	const float SteeringAngle = CurrentSteeringInput * MaxSteeringAngle;
+	const float SpeedRatio = FMath::Clamp(FMath::Abs(CurrentSpeed) / FMath::Max(MaxForwardSpeed,1.0f),0.0f,1.0f);
+	const float SteeringMultiplier = FMath::Lerp(1.0f, 0.3f, SpeedRatio);
+	const float SteeringAngle = CurrentSteeringInput * MaxSteeringAngle * SteeringMultiplier;
 	
 	//FrontLeftWheel -> SetRelativeRotation(FrontLeftInitialRotation + FRotator(0.0f, SteeringAngle, 0.0f));
 	//FrontRightWheel -> SetRelativeRotation(FrontRightInitialRotation + FRotator(0.0f, SteeringAngle, 0.0f));
 	
+	const FVector StartLocation = GetActorLocation();
+	const FVector DriveDirection = GetActorRightVector();
+	
+	const FVector Movement = DriveDirection * CurrentSpeed * DeltaTime;
+	
+	FHitResult Hit;
+	AddActorWorldOffset(Movement, true, &Hit);
+	
+	if (Hit.IsValidBlockingHit())
+	{
+		CurrentSpeed = 0.0f;
+		return;
+	}
+	
+	const FVector ActualMovement = GetActorLocation() - StartLocation;
+	
+	const float DistanceTraveled = FVector::DotProduct(ActualMovement, DriveDirection);
+	
 	if (WheelBase > 1.0f)
 	{
 		const float AngleRadians = FMath::DegreesToRadians(SteeringAngle);
-		const float YawRate = (CurrentSpeed / WheelBase) * FMath::Tan(AngleRadians);
-		const float DeltaYaw = FMath::RadiansToDegrees(YawRate * DeltaTime);
-		AddActorWorldRotation(FRotator(0.0f, DeltaYaw, 0.0f));
+		const float DeltaYaw = FMath::RadiansToDegrees(DistanceTraveled/WheelBase) * FMath::Tan((AngleRadians));
+		AddActorWorldRotation(FRotator(0.0f,DeltaYaw,0.0f));
 	}
-	
-	const FVector Movement = GetActorRightVector()* CurrentSpeed * DeltaTime;
-	AddActorWorldOffset(Movement, true);
 }
 
 // Called to bind functionality to input
