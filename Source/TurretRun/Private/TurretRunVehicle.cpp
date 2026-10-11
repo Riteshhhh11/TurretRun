@@ -67,10 +67,16 @@ void ATurretRunVehicle::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 	float CarMass = ChassisMesh->GetMass();
 	
-	FVector PushForce = ChassisMesh->GetRightVector() * ForwardInput * DriveForce * CarMass;
+	float TargetForce = ForwardInput * DriveForce * CarMass;
+	float TargetTorque = RightInput * SteerTorque * CarMass;
+	
+	CurrentForwardForce = FMath::FInterpTo(CurrentForwardForce, TargetForce, DeltaTime, AccelerationSmoothness);
+	CurrentSteerTorque = FMath::FInterpTo(CurrentSteerTorque, TargetTorque, DeltaTime, SteerSmoothness);
+	
+	FVector PushForce = ChassisMesh->GetRightVector() * CurrentForwardForce;
 	ChassisMesh -> AddForce(PushForce);
 	
-	FVector TurnTorque = FVector(0.0f,0.0f, RightInput * SteerTorque * CarMass);
+	FVector TurnTorque = FVector(0.0f,0.0f, CurrentSteerTorque);
 	ChassisMesh->AddTorqueInDegrees(TurnTorque);
 
 }

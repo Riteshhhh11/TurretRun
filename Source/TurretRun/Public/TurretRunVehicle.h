@@ -21,6 +21,12 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Arcade Physics")
 	float SteerTorque = 500000.0f;
 	
+	UPROPERTY(EditAnywhere, Category = "Arcade Physics")
+	float AccelerationSmoothness = 2.0f;
+	
+	UPROPERTY(EditAnywhere, Category = "Arcade Physics")
+	float SteerSmoothness = 5.0f;
+	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	float MaxHealth = 100.0f;
 	
@@ -66,6 +72,9 @@ public:
 private:
 	float ForwardInput = 0;
 	float RightInput = 0;
+	
+	float CurrentForwardForce = 0.0f;
+	float CurrentSteerTorque = 0.0f;
 protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
