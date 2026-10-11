@@ -2,13 +2,16 @@
 
 
 #include "TurretRunVehicle.h"
+#include "Engine/World.h"
+#include "Engine/Engine.h"
+#include "Engine/LocalPlayer.h"
+#include "GameFramework/PlayerController.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
-#include "Sound/SoundWaveProxyPlayer.h"
 
 
 // Sets default values
@@ -17,22 +20,38 @@ ATurretRunVehicle::ATurretRunVehicle()
 	ChassisMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ChassisMesh"));
 	RootComponent = ChassisMesh; 
 	
-	ChassisMesh -> SetSimulatePhysics(false);  
+	ChassisMesh -> SetMobility(EComponentMobility::Movable);
+	ChassisMesh -> SetCollisionProfileName(TEXT("PhysicsActor"));
+	
+	ChassisMesh -> SetSimulatePhysics(true);  
+	ChassisMesh -> SetEnableGravity(true);
+	
+	ChassisMesh -> SetLinearDamping(0.25f);
+	ChassisMesh -> SetAngularDamping(4.0f);
 	
 	TurretMesh = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("TurretMesh"));
 	TurretMesh -> SetupAttachment(ChassisMesh, TEXT("TurretSocket"));
+	TurretMesh -> SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
 	
 	FrontLeftWheel = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FrontLeftWheel_Socket"));
 	FrontLeftWheel -> SetupAttachment(ChassisMesh, TEXT("FrontLeftWheel_Socket"));
+	FrontLeftWheel -> SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	
 	FrontRightWheel = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FrontRightWheel_Socket"));
 	FrontRightWheel -> SetupAttachment(ChassisMesh, TEXT("FrontRightWheel_Socket"));
+	FrontRightWheel -> SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
 	
 	RearLeftWheel = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("RearLeftWheel_Socket"));
 	RearLeftWheel -> SetupAttachment(ChassisMesh, TEXT("RearLeftWheel_Socket"));
+	RearLeftWheel -> SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
 	
 	RearRightWheel = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("RearRightWheel_Socket"));
 	RearRightWheel -> SetupAttachment(ChassisMesh, TEXT("RearRightWheel_Socket"));
+	RearRightWheel -> SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
 	
 	RearTailLight = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("RearTailLight_Socket"));
 	RearTailLight -> SetupAttachment(ChassisMesh, TEXT("RearTailLight_Socket"));
@@ -68,6 +87,21 @@ ATurretRunVehicle::ATurretRunVehicle()
 void ATurretRunVehicle::BeginPlay()
 {
 	Super::BeginPlay();
+	
+	UE_LOG(LogTemp, Warning,
+		TEXT("CHASSIS PHYSICS: %s"),
+		ChassisMesh->IsSimulatingPhysics()
+			? TEXT("ENABLED")
+			: TEXT("DISABLED")
+	);
+
+	UE_LOG(LogTemp, Warning,
+		TEXT("CHASSIS GRAVITY: %s"),
+		ChassisMesh->IsGravityEnabled()
+			? TEXT("ENABLED")
+			: TEXT("DISABLED")
+	);
+
 	if (APlayerController* PlayerController = Cast<APlayerController>(GetController()))
 	{
 		if (UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PlayerController->GetLocalPlayer()))
@@ -75,67 +109,224 @@ void ATurretRunVehicle::BeginPlay()
 			Subsystem->AddMappingContext(VehicleMappingContext, 0);
 		}
 	}
-	FrontLeftInitialRotation = FrontLeftWheel->GetRelativeRotation();
-	FrontRightInitialRotation = FrontRightWheel->GetRelativeRotation();
+	// FrontLeftInitialRotation = FrontLeftWheel->GetRelativeRotation();
+	// FrontRightInitialRotation = FrontRightWheel->GetRelativeRotation();
 }
 
 // Called every frame
+
 void ATurretRunVehicle::Tick(float DeltaTime)
 {
-	Super::Tick(DeltaTime);
-	
-	const float Throttle = FMath::Clamp(ForwardInput, -1.0f, 1.0f);
-	const float TargetSpeed = Throttle >= 0.0f 
-		? Throttle * MaxForwardSpeed 
-		: Throttle * MaxReverseSpeed;
-	
-	float SpeedChangeRate = Acceleration;
-	
-	if (FMath::IsNearlyZero(Throttle, 0.01f))
-	{
-		SpeedChangeRate = Coasting;
-	}
-	else if ((CurrentSpeed > 0.0f && TargetSpeed < 0.0f) || CurrentSpeed < 0.0f && TargetSpeed > 0.0f)
-	{
-		SpeedChangeRate = Braking;
-	}
-	
-	CurrentSpeed = FMath::FInterpConstantTo(CurrentSpeed, TargetSpeed, DeltaTime, SpeedChangeRate);
-	
-	CurrentSteeringInput = FMath::FInterpTo(CurrentSteeringInput, FMath::Clamp(RightInput, -1.0f, 1.0f), DeltaTime, SteeringResponse);
+    Super::Tick(DeltaTime);
 
-	const float SpeedRatio = FMath::Clamp(FMath::Abs(CurrentSpeed) / FMath::Max(MaxForwardSpeed,1.0f),0.0f,1.0f);
-	const float SteeringMultiplier = FMath::Lerp(1.0f, 0.3f, SpeedRatio);
-	const float SteeringAngle = CurrentSteeringInput * MaxSteeringAngle * SteeringMultiplier;
+    // 1. Read player input
+    const float ThrottleInput =
+        FMath::Clamp(ForwardInput, -1.0f, 1.0f);
+
+    const float SteeringInput =
+        FMath::Clamp(RightInput, -1.0f, 1.0f);
+
+    // 2. Smooth input
+    CurrentThrottle = FMath::FInterpTo(
+        CurrentThrottle,
+        ThrottleInput,
+        DeltaTime,
+        ThrottleResponse
+    );
+
+    CurrentSteeringInput = FMath::FInterpTo(
+        CurrentSteeringInput,
+        SteeringInput,
+        DeltaTime,
+        SteeringResponse
+    );
+
+    // 3. Get real physics velocity
+    // Your car model faces local +Y.
+    const FVector DriveDirection =
+        ChassisMesh->GetRightVector();
+
+    const FVector Velocity =
+        ChassisMesh->GetPhysicsLinearVelocity();
+
+    const float ForwardSpeed =
+        FVector::DotProduct(Velocity, DriveDirection);
+
+    // 4. Simple ground check
+    const FVector GroundStart =
+        ChassisMesh->Bounds.Origin;
+
+    const FVector GroundEnd =
+        GroundStart - FVector::UpVector *
+        (ChassisMesh->Bounds.BoxExtent.Z + 50.0f);
+
+    FCollisionQueryParams GroundQuery;
+    GroundQuery.AddIgnoredActor(this);
+
+    FHitResult GroundHit;
+
+    const bool bGrounded =
+        GetWorld()->LineTraceSingleByChannel(
+            GroundHit,
+            GroundStart,
+            GroundEnd,
+            ECC_Visibility,
+            GroundQuery
+        );
+
+    // // 5. Turn front wheel meshes visually
+    // const float WheelYaw =
+    //     CurrentSteeringInput *
+    //     MaxSteeringAngle *
+    //     SteeringSign;
+    //
+    // // FrontLeftWheel->SetRelativeRotation(
+    // //     FrontLeftInitialRotation +
+    // //     FRotator(0.0f, WheelYaw, 0.0f)
+    // // );
+    // //
+    // // FrontRightWheel->SetRelativeRotation(
+    // //     FrontRightInitialRotation +
+    // //     FRotator(0.0f, WheelYaw, 0.0f)
+    // // );
 	
-	//FrontLeftWheel -> SetRelativeRotation(FrontLeftInitialRotation + FRotator(0.0f, SteeringAngle, 0.0f));
-	//FrontRightWheel -> SetRelativeRotation(FrontRightInitialRotation + FRotator(0.0f, SteeringAngle, 0.0f));
-	
-	const FVector StartLocation = GetActorLocation();
-	const FVector DriveDirection = GetActorRightVector();
-	
-	const FVector Movement = DriveDirection * CurrentSpeed * DeltaTime;
-	
-	FHitResult Hit;
-	AddActorWorldOffset(Movement, true, &Hit);
-	
-	if (Hit.IsValidBlockingHit())
+	if (GEngine)
 	{
-		CurrentSpeed = 0.0f;
-		return;
+		GEngine->AddOnScreenDebugMessage(
+			102,
+			0.0f,
+			FColor::Yellow,
+			FString::Printf(
+				TEXT("Grounded: %s | Physics: %s"),
+				bGrounded ? TEXT("YES") : TEXT("NO"),
+				ChassisMesh->IsSimulatingPhysics()
+					? TEXT("YES") : TEXT("NO")
+			)
+		);
 	}
-	
-	const FVector ActualMovement = GetActorLocation() - StartLocation;
-	
-	const float DistanceTraveled = FVector::DotProduct(ActualMovement, DriveDirection);
-	
-	if (WheelBase > 1.0f)
-	{
-		const float AngleRadians = FMath::DegreesToRadians(SteeringAngle);
-		const float DeltaYaw = FMath::RadiansToDegrees(DistanceTraveled/WheelBase) * FMath::Tan((AngleRadians));
-		AddActorWorldRotation(FRotator(0.0f,DeltaYaw,0.0f));
-	}
+
+    // if (!bGrounded)
+    // {
+    //     return;
+    // }
+
+    // 6. Apply driving and braking acceleration
+    if (FMath::Abs(ThrottleInput) > 0.01f)
+    {
+        // Brake before changing direction
+        if (FMath::Abs(ForwardSpeed) > 25.0f &&
+            ForwardSpeed * ThrottleInput < 0.0f)
+        {
+            ChassisMesh->AddForce(
+                DriveDirection *
+                (-FMath::Sign(ForwardSpeed) * Braking),
+                NAME_None,
+                true
+            );
+        }
+        else
+        {
+            const bool bWithinSpeedLimit =
+                CurrentThrottle > 0.0f
+                ? ForwardSpeed < MaxForwardSpeed
+                : ForwardSpeed > -MaxReverseSpeed;
+
+            if (bWithinSpeedLimit)
+            {
+                ChassisMesh->AddForce(
+                    DriveDirection *
+                    (CurrentThrottle * Acceleration),
+                    NAME_None,
+                    true
+                );
+            }
+        }
+    }
+    // 7. Coasting when throttle is released
+    else if (FMath::Abs(ForwardSpeed) > 2.0f)
+    {
+        const float SafeDeltaTime =
+            FMath::Max(DeltaTime, 0.001f);
+
+        const float CoastDecel = FMath::Min(
+            Coasting,
+            FMath::Abs(ForwardSpeed) / SafeDeltaTime
+        );
+
+        ChassisMesh->AddForce(
+            DriveDirection *
+            (-FMath::Sign(ForwardSpeed) * CoastDecel),
+            NAME_None,
+            true
+        );
+    }
+
+    // 8. Apply sideways grip
+    const FVector PlanarVelocity =
+        FVector::VectorPlaneProject(
+            Velocity,
+            FVector::UpVector
+        );
+
+    const FVector PlanarDriveDirection =
+        FVector::VectorPlaneProject(
+            DriveDirection,
+            FVector::UpVector
+        ).GetSafeNormal();
+
+    if (!PlanarDriveDirection.IsNearlyZero())
+    {
+        const FVector SidewaysVelocity =
+            PlanarVelocity -
+            PlanarDriveDirection *
+            FVector::DotProduct(
+                PlanarVelocity,
+                PlanarDriveDirection
+            );
+
+        ChassisMesh->AddForce(
+            -SidewaysVelocity * LateralGrip,
+            NAME_None,
+            true
+        );
+    }
+
+    // 9. Physics-based steering
+    const float SpeedFactor = FMath::Clamp(
+        (FMath::Abs(ForwardSpeed) - 10.0f) / 150.0f,
+        0.0f,
+        1.0f
+    );
+
+    const float FastFactor = FMath::Lerp(
+        1.0f,
+        0.40f,
+        FMath::Clamp(
+            FMath::Abs(ForwardSpeed) /
+            FMath::Max(MaxForwardSpeed, 1.0f),
+            0.0f,
+            1.0f
+        )
+    );
+
+    const float ReverseFactor =
+        ForwardSpeed < 0.0f ? -1.0f : 1.0f;
+
+    const float YawAccel =
+        CurrentSteeringInput *
+        SteeringSign *
+        ReverseFactor *
+        SteeringAngularAcceleration *
+        SpeedFactor *
+        FastFactor;
+
+    ChassisMesh->AddTorqueInRadians(
+        FVector(0.0f, 0.0f, YawAccel),
+        NAME_None,
+        true
+    );
 }
+
 
 // Called to bind functionality to input
 void ATurretRunVehicle::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -151,9 +342,26 @@ void ATurretRunVehicle::SetupPlayerInputComponent(UInputComponent* PlayerInputCo
 	}
 }
 
+
 void ATurretRunVehicle::Drive(const FInputActionValue& Value)
 {
 	ForwardInput = Value.Get<float>();
+
+	if (GEngine)
+	{
+		GEngine->AddOnScreenDebugMessage(
+			200,
+			0.0f,
+			FColor::Cyan,
+			FString::Printf(
+				TEXT("Throttle: %.2f | Accel: %.1f | Max: %.1f | Speed: %.1f"),
+				CurrentThrottle,
+				Acceleration,
+				MaxForwardSpeed,
+				ForwardInput
+			)
+		);
+	}
 }
 
 void ATurretRunVehicle::Steer(const FInputActionValue& Value)

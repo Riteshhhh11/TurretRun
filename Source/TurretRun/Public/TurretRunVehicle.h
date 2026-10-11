@@ -31,14 +31,25 @@ public:
 	float Coasting = 180.0f;
 	
 	UPROPERTY(EditAnywhere, Category = "Arcade Driving")
-	float MaxSteeringAngle = 20.0f;
-	
-	UPROPERTY(EditAnywhere, Category = "Arcade Driving")
-	float SteeringResponse = 5.0f;
+	float ThrottleResponse = 2.5f;
 	
 	UPROPERTY(EditAnywhere, Category = "Arcade Driving")
 	float WheelBase = 260.0f;
 	
+	UPROPERTY(EditAnywhere, Category = "Arcade Steering")
+	float SteeringResponse = 3.0f;
+	
+	UPROPERTY(EditAnywhere, Category = "Arcade Steering")
+	float SteeringAngularAcceleration = 3.0f;
+	
+	// UPROPERTY(EditAnywhere, Category = "Arcade Steering")
+	// float MaxSteeringAngle = 20.0f;
+	
+	UPROPERTY(EditAnywhere, Category = "Arcade Steering")
+	float SteeringSign = 1.0f;
+	
+	UPROPERTY(EditAnywhere, Category = "Arcade Grip")
+	float LateralGrip = 5.0f;
 	
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite)
 	class UStaticMeshComponent* ChassisMesh;
@@ -95,12 +106,14 @@ public:
 	void Steer(const FInputActionValue& value);
 	
 private:
-	float ForwardInput = 0;
-	float RightInput = 0;
-	float CurrentSpeed = 0;
+	float ForwardInput = 0.0f;
+	float RightInput = 0.0f;
+	
+	float CurrentThrottle = 0.0f;
 	float CurrentSteeringInput = 0.0f;
-	FRotator FrontLeftInitialRotation = FRotator::ZeroRotator;
-	FRotator FrontRightInitialRotation = FRotator::ZeroRotator;
+	
+	// FRotator FrontLeftInitialRotation = FRotator::ZeroRotator;
+	// FRotator FrontRightInitialRotation = FRotator::ZeroRotator;
 protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
