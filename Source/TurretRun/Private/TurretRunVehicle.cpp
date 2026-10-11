@@ -8,6 +8,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
+#include "Sound/SoundWaveProxyPlayer.h"
 
 
 // Sets default values
@@ -16,7 +17,7 @@ ATurretRunVehicle::ATurretRunVehicle()
 	ChassisMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ChassisMesh"));
 	RootComponent = ChassisMesh; 
 	
-	ChassisMesh -> SetSimulatePhysics(true);  
+	ChassisMesh -> SetSimulatePhysics(false);  
 	
 	TurretMesh = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("TurretMesh"));
 	TurretMesh -> SetupAttachment(ChassisMesh, TEXT("TurretSocket"));
@@ -59,26 +60,50 @@ void ATurretRunVehicle::BeginPlay()
 			Subsystem->AddMappingContext(VehicleMappingContext, 0);
 		}
 	}
+	FrontLeftInitialRotation = FrontLeftWheel->GetRelativeRotation();
+	FrontRightInitialRotation = FrontRightWheel->GetRelativeRotation();
 }
 
 // Called every frame
 void ATurretRunVehicle::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-	float CarMass = ChassisMesh->GetMass();
 	
-	float TargetForce = ForwardInput * DriveForce * CarMass;
-	float TargetTorque = RightInput * SteerTorque * CarMass;
+	const float Throttle = FMath::Clamp(ForwardInput, -1.0f, 1.0f);
+	const float TargetSpeed = Throttle >= 0.0f 
+		? Throttle * MaxForwardSpeed 
+		: Throttle * MaxReverseSpeed;
 	
-	CurrentForwardForce = FMath::FInterpTo(CurrentForwardForce, TargetForce, DeltaTime, AccelerationSmoothness);
-	CurrentSteerTorque = FMath::FInterpTo(CurrentSteerTorque, TargetTorque, DeltaTime, SteerSmoothness);
+	float SpeedChangeRate = Acceleration;
 	
-	FVector PushForce = ChassisMesh->GetRightVector() * CurrentForwardForce;
-	ChassisMesh -> AddForce(PushForce);
+	if (FMath::IsNearlyZero(Throttle, 0.01f))
+	{
+		SpeedChangeRate = Coasting;
+	}
+	else if ((CurrentSpeed > 0.0f && TargetSpeed < 0.0f) || CurrentSpeed < 0.0f && TargetSpeed > 0.0f)
+	{
+		SpeedChangeRate = Braking;
+	}
 	
-	FVector TurnTorque = FVector(0.0f,0.0f, CurrentSteerTorque);
-	ChassisMesh->AddTorqueInDegrees(TurnTorque);
+	CurrentSpeed = FMath::FInterpConstantTo(CurrentSpeed, TargetSpeed, DeltaTime, SpeedChangeRate);
+	
+	CurrentSteeringInput = FMath::FInterpTo(CurrentSteeringInput, FMath::Clamp(RightInput, -1.0f, 1.0f), DeltaTime, SteeringResponse);
 
+	const float SteeringAngle = CurrentSteeringInput * MaxSteeringAngle;
+	
+	//FrontLeftWheel -> SetRelativeRotation(FrontLeftInitialRotation + FRotator(0.0f, SteeringAngle, 0.0f));
+	//FrontRightWheel -> SetRelativeRotation(FrontRightInitialRotation + FRotator(0.0f, SteeringAngle, 0.0f));
+	
+	if (WheelBase > 1.0f)
+	{
+		const float AngleRadians = FMath::DegreesToRadians(SteeringAngle);
+		const float YawRate = (CurrentSpeed / WheelBase) * FMath::Tan(AngleRadians);
+		const float DeltaYaw = FMath::RadiansToDegrees(YawRate * DeltaTime);
+		AddActorWorldRotation(FRotator(0.0f, DeltaYaw, 0.0f));
+	}
+	
+	const FVector Movement = GetActorRightVector()* CurrentSpeed * DeltaTime;
+	AddActorWorldOffset(Movement, true);
 }
 
 // Called to bind functionality to input

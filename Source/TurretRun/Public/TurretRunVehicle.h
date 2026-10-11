@@ -15,20 +15,30 @@ class TURRETRUN_API ATurretRunVehicle : public APawn
 public:
 	// Sets default values for this pawn's properties
 	ATurretRunVehicle();
-	UPROPERTY(EditAnywhere, Category = "Arcade Physics")
-	float DriveForce = 500000.0f;
+	UPROPERTY(EditAnywhere, Category = "Arcade Driving")
+	float MaxForwardSpeed = 1700.0f;
 	
-	UPROPERTY(EditAnywhere, Category = "Arcade Physics")
-	float SteerTorque = 500000.0f;
+	UPROPERTY(EditAnywhere, Category = "Arcade Driving")
+	float MaxReverseSpeed = 500.0f;
 	
-	UPROPERTY(EditAnywhere, Category = "Arcade Physics")
-	float AccelerationSmoothness = 2.0f;
+	UPROPERTY(EditAnywhere, Category = "Arcade Driving")
+	float Acceleration = 280.0f;
 	
-	UPROPERTY(EditAnywhere, Category = "Arcade Physics")
-	float SteerSmoothness = 5.0f;
+	UPROPERTY(EditAnywhere, Category = "Arcade Driving")
+	float Braking = 850.0f;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	float MaxHealth = 100.0f;
+	UPROPERTY(EditAnywhere, Category = "Arcade Driving")
+	float Coasting = 180.0f;
+	
+	UPROPERTY(EditAnywhere, Category = "Arcade Driving")
+	float MaxSteeringAngle = 20.0f;
+	
+	UPROPERTY(EditAnywhere, Category = "Arcade Driving")
+	float SteeringResponse = 5.0f;
+	
+	UPROPERTY(EditAnywhere, Category = "Arcade Driving")
+	float WheelBase = 260.0f;
+	
 	
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite)
 	class UStaticMeshComponent* ChassisMesh;
@@ -72,9 +82,10 @@ public:
 private:
 	float ForwardInput = 0;
 	float RightInput = 0;
-	
-	float CurrentForwardForce = 0.0f;
-	float CurrentSteerTorque = 0.0f;
+	float CurrentSpeed = 0;
+	float CurrentSteeringInput = 0.0f;
+	FRotator FrontLeftInitialRotation = FRotator::ZeroRotator;
+	FRotator FrontRightInitialRotation = FRotator::ZeroRotator;
 protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
