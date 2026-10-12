@@ -3,7 +3,6 @@
 
 #include "TurretRunVehicle.h"
 #include "Engine/World.h"
-#include "Engine/Engine.h"
 #include "Engine/LocalPlayer.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/SpringArmComponent.h"
@@ -87,20 +86,6 @@ ATurretRunVehicle::ATurretRunVehicle()
 void ATurretRunVehicle::BeginPlay()
 {
 	Super::BeginPlay();
-	
-	UE_LOG(LogTemp, Warning,
-		TEXT("CHASSIS PHYSICS: %s"),
-		ChassisMesh->IsSimulatingPhysics()
-			? TEXT("ENABLED")
-			: TEXT("DISABLED")
-	);
-
-	UE_LOG(LogTemp, Warning,
-		TEXT("CHASSIS GRAVITY: %s"),
-		ChassisMesh->IsGravityEnabled()
-			? TEXT("ENABLED")
-			: TEXT("DISABLED")
-	);
 
 	if (APlayerController* PlayerController = Cast<APlayerController>(GetController()))
 	{
@@ -109,8 +94,6 @@ void ATurretRunVehicle::BeginPlay()
 			Subsystem->AddMappingContext(VehicleMappingContext, 0);
 		}
 	}
-	// FrontLeftInitialRotation = FrontLeftWheel->GetRelativeRotation();
-	// FrontRightInitialRotation = FrontRightWheel->GetRelativeRotation();
 }
 
 // Called every frame
@@ -173,43 +156,7 @@ void ATurretRunVehicle::Tick(float DeltaTime)
             ECC_Visibility,
             GroundQuery
         );
-
-    // // 5. Turn front wheel meshes visually
-    // const float WheelYaw =
-    //     CurrentSteeringInput *
-    //     MaxSteeringAngle *
-    //     SteeringSign;
-    //
-    // // FrontLeftWheel->SetRelativeRotation(
-    // //     FrontLeftInitialRotation +
-    // //     FRotator(0.0f, WheelYaw, 0.0f)
-    // // );
-    // //
-    // // FrontRightWheel->SetRelativeRotation(
-    // //     FrontRightInitialRotation +
-    // //     FRotator(0.0f, WheelYaw, 0.0f)
-    // // );
 	
-	if (GEngine)
-	{
-		GEngine->AddOnScreenDebugMessage(
-			102,
-			0.0f,
-			FColor::Yellow,
-			FString::Printf(
-				TEXT("Grounded: %s | Physics: %s"),
-				bGrounded ? TEXT("YES") : TEXT("NO"),
-				ChassisMesh->IsSimulatingPhysics()
-					? TEXT("YES") : TEXT("NO")
-			)
-		);
-	}
-
-    // if (!bGrounded)
-    // {
-    //     return;
-    // }
-
     // 6. Apply driving and braking acceleration
     if (FMath::Abs(ThrottleInput) > 0.01f)
     {
@@ -346,22 +293,7 @@ void ATurretRunVehicle::SetupPlayerInputComponent(UInputComponent* PlayerInputCo
 void ATurretRunVehicle::Drive(const FInputActionValue& Value)
 {
 	ForwardInput = Value.Get<float>();
-
-	if (GEngine)
-	{
-		GEngine->AddOnScreenDebugMessage(
-			200,
-			0.0f,
-			FColor::Cyan,
-			FString::Printf(
-				TEXT("Throttle: %.2f | Accel: %.1f | Max: %.1f | Speed: %.1f"),
-				CurrentThrottle,
-				Acceleration,
-				MaxForwardSpeed,
-				ForwardInput
-			)
-		);
-	}
+	
 }
 
 void ATurretRunVehicle::Steer(const FInputActionValue& Value)
