@@ -101,7 +101,10 @@ void ATurretRunVehicle::BeginPlay()
 void ATurretRunVehicle::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-
+	
+	TurretYaw = FMath::FInterpTo(TurretYaw, TargetTurretYaw, DeltaTime, TurretAimSmoothness);
+	TurretPitch = FMath::FInterpTo(TurretPitch, TargetTurretPitch, DeltaTime, TurretAimSmoothness); 
+	
 	// 1. Read player input
 	const float ThrottleInput =
 		FMath::Clamp(ForwardInput, -1.0f, 1.0f);
@@ -272,6 +275,8 @@ void ATurretRunVehicle::Tick(float DeltaTime)
 		NAME_None,
 		true
 	);
+	
+	
 }
 
 
@@ -283,7 +288,9 @@ void ATurretRunVehicle::SetupPlayerInputComponent(UInputComponent* PlayerInputCo
 	{
 		EnhancedInputComponent->BindAction(DriveAction, ETriggerEvent::Triggered, this, &ATurretRunVehicle::Drive);
 		EnhancedInputComponent->BindAction(DriveAction, ETriggerEvent::Completed, this, &ATurretRunVehicle::Drive);
-
+		
+		EnhancedInputComponent->BindAction(TurretAimAction, ETriggerEvent::Triggered, this, &ATurretRunVehicle::AimTurret);
+		
 		EnhancedInputComponent->BindAction(SteerAction, ETriggerEvent::Triggered, this, &ATurretRunVehicle::Steer);
 		EnhancedInputComponent->BindAction(SteerAction, ETriggerEvent::Completed, this, &ATurretRunVehicle::Steer);
 	}
@@ -298,4 +305,14 @@ void ATurretRunVehicle::Drive(const FInputActionValue& Value)
 void ATurretRunVehicle::Steer(const FInputActionValue& Value)
 {
 	RightInput = Value.Get<float>();
+}
+
+void ATurretRunVehicle::AimTurret(const FInputActionValue& Value)
+{
+	const FVector2D MouseDelta = Value.Get<FVector2D>();
+	
+	TargetTurretYaw += MouseDelta.X * MouseYawSensitivity;
+	
+	TargetTurretPitch = FMath::Clamp(TargetTurretPitch - MouseDelta.Y * MousePitchSensitivity, MinTurretPitch, MaxTurretPitch);
+
 }
