@@ -275,10 +275,7 @@ void ATurretRunVehicle::Tick(float DeltaTime)
 		NAME_None,
 		true
 	);
-	
-	
 }
-
 
 // Called to bind functionality to input
 void ATurretRunVehicle::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -314,5 +311,5 @@ void ATurretRunVehicle::AimTurret(const FInputActionValue& Value)
 	TargetTurretYaw += MouseDelta.X * MouseYawSensitivity;
 	
 	TargetTurretPitch = FMath::Clamp(TargetTurretPitch - MouseDelta.Y * MousePitchSensitivity, MinTurretPitch, MaxTurretPitch);
-
+	
 }
