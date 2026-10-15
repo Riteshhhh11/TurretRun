@@ -35,7 +35,7 @@ public:
 	float TurretYaw = 0.0f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "TurretAim")
-	float TurrtPitch = 0.0f;
+	float TurretPitch = 0.0f;
 
 	UFUNCTION()
 	void AddAimInput(const FVector2D& MouseDelta);

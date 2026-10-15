@@ -13,6 +13,11 @@ UTurretAimComponent::UTurretAimComponent()
 	// ...
 }
 
+void UTurretAimComponent::AddAimInput(const FVector2D& MouseDelta)
+{
+	TargetYaw = FMath::UnwindDegrees(TargetYaw + MouseDelta.X * MousePitchSensitivity);
+	TargetPitch = FMath::Clamp(TargetPitch-MouseDelta.Y * MousePitchSensitivity, MinPitch, MaxPitch);
+}
 
 // Called when the game starts
 void UTurretAimComponent::BeginPlay()
@@ -29,6 +34,11 @@ void UTurretAimComponent::TickComponent(float DeltaTime, ELevelTick TickType, FA
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 
-	// ...
+	const float YawDifference = FMath::FindDeltaAngleDegrees(TurretYaw, TargetYaw);
+	const float TargetYawStep = TurretYaw + YawDifference;
+	TurretYaw = FMath::UnwindDegrees(FMath::FInterpTo(TurretYaw, TargetYawStep, DeltaTime,AimSmoothness));
+	TurretPitch = FMath::FInterpTo(TurretPitch, TargetPitch, DeltaTime,AimSmoothness);
 }
+
+
 
