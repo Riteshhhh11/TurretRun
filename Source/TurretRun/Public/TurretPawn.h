@@ -14,6 +14,37 @@ class TURRETRUN_API ATurretPawn : public APawn
 public:
 	// Sets default values for this pawn's properties
 	ATurretPawn();
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Turret")
+	class USceneComponent* TurretRoot;
+	
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Turret")
+	class USkeletalMeshComponent* TurretSkeletalMesh;
+	
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Turret")
+	class UTurretAimComponent* TurretAimComponent;
+	
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Turret")
+	class USpringArmComponent* TurretSpringArm;
+	
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Turret")
+	class UCameraComponent* GunnerCamera;
+	
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Turret")
+	class UInputMappingContext* TurretInputMappingComponent;
+	
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Turret")
+	class UInputAction* TurretAimAction;
+	
+	//Only for single player testing
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Turret")
+	class ATurretRunVehicle* TurretRunTestVehicle;
+	
+	// variables used by ABP_Turret
+	
+	
+	
+	
+	
 
 protected:
 	// Called when the game starts or when spawned
