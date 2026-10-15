@@ -40,15 +40,20 @@ public:
 	class ATurretRunVehicle* TurretRunTestVehicle;
 	
 	// variables used by ABP_Turret
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Turret Aim")
+	float TurretYaw = 0.0f;
+	float TurretPitch = 0.0f;
 	
+	UFUNCTION()
+	void MountToVehicle(ATurretRunVehicle* turretVehicle);
 	
+	UFUNCTION()
+	void AimTurret(const FInputActionValue& Value);
 	
-	
-	
-
 protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
+	virtual void PawnClientRestart() override;
 
 public:	
 	// Called every frame
