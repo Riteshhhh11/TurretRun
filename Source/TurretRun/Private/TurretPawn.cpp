@@ -18,7 +18,7 @@
 #include "InputActionValue.h"
 #include "InputAction.h"
 #include "InputMappingContext.h"
-#include "Kismet/GameplayStatics.h"
+#include "Engine/Engine.h"
 
 // Sets default values
 ATurretPawn::ATurretPawn()
@@ -39,8 +39,8 @@ ATurretPawn::ATurretPawn()
 	
 	TurretAimComponent = CreateDefaultSubobject<UTurretAimComponent>(TEXT("TurretAimComponent"));
 	TurretSpringArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("GunnerSpringArm"));
-	TurretSpringArm->SetupAttachment(TurretRoot);
-	TurretSpringArm->TargetArmLength = 350.0f;
+	TurretSpringArm->SetupAttachment(TurretSkeletalMesh,TEXT("GunnerCameraSocket")
+	);	TurretSpringArm->TargetArmLength = 350.0f;
 	TurretSpringArm->bUsePawnControlRotation = false;
 	
 	GunnerCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("GunnerCamera"));
@@ -74,6 +74,27 @@ void ATurretPawn::MountToVehicle(ATurretRunVehicle* turretVehicle)
 void ATurretPawn::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	if (TurretSkeletalMesh &&
+	TurretSkeletalMesh->DoesSocketExist(TEXT("GunnerCameraSocket")))
+	{
+		const FRotator SocketRotation =
+			TurretSkeletalMesh->GetSocketRotation(
+				TEXT("GunnerCameraSocket")
+			);
+
+		if (GEngine)
+		{
+			GEngine->AddOnScreenDebugMessage(
+				100,
+				0.0f,
+				FColor::Yellow,
+				FString::Printf(
+					TEXT("Socket Rotation: %s"),
+					*SocketRotation.ToString()
+				)
+			);
+		}
+	}
 	
 	if (!TurretAimComponent)
 	{
