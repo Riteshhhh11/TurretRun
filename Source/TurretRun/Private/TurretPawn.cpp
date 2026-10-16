@@ -18,6 +18,7 @@
 #include "InputActionValue.h"
 #include "InputAction.h"
 #include "InputMappingContext.h"
+#include "Kismet/GameplayStatics.h"
 
 // Sets default values
 ATurretPawn::ATurretPawn()
@@ -42,6 +43,7 @@ ATurretPawn::ATurretPawn()
 	TurretSpringArm->TargetArmLength = 350.0f;
 	TurretSpringArm->bUsePawnControlRotation = false;
 	
+	GunnerCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("GunnerCamera"));
 	GunnerCamera->SetupAttachment(TurretSpringArm, USpringArmComponent::SocketName);
 	
 }
@@ -64,7 +66,7 @@ void ATurretPawn::MountToVehicle(ATurretRunVehicle* turretVehicle)
 	{
 		return;
 	}
-	AttachToComponent(turretVehicle->ChassisMesh, FAttachmentTransformRules::SnapToTargetIncludingScale,TEXT("TurretSocket"));
+	AttachToComponent(turretVehicle->ChassisMesh, FAttachmentTransformRules::SnapToTargetNotIncludingScale,TEXT("TurretSocket"));
 }
 
 
@@ -82,10 +84,50 @@ void ATurretPawn::Tick(float DeltaTime)
 	TurretPitch = TurretAimComponent->TurretPitch;
 }
 
+void ATurretPawn::PawnClientRestart()
+{
+	Super::PawnClientRestart();
+	APlayerController* PlayerController = Cast<APlayerController>(GetController());
+	
+	if (!PlayerController || !PlayerController->GetLocalPlayer())
+	{
+		return;
+	}
+	
+	UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PlayerController->GetLocalPlayer());
+	if (Subsystem && TurretInputMappingContext)
+	{
+		Subsystem -> AddMappingContext(TurretInputMappingContext,0);
+	}
+}
 // Called to bind functionality to input
 void ATurretPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 {
 	Super::SetupPlayerInputComponent(PlayerInputComponent);
-
+	UEnhancedInputComponent* EnhancedInput = Cast<UEnhancedInputComponent>(PlayerInputComponent);
+	if (EnhancedInput && TurretAimAction)
+	{
+		EnhancedInput->BindAction(TurretAimAction, ETriggerEvent::Triggered, this, &ATurretPawn::AimTurret);
+	}
 }
+void ATurretPawn::AimTurret(const FInputActionValue& Value)
+{
+	const FVector2D MouseDelta = Value.Get<FVector2D>();
+
+	UE_LOG(
+		LogTemp,
+		Warning,
+		TEXT("Turret Mouse X: %f | Y: %f"),
+		MouseDelta.X,
+		MouseDelta.Y
+	);
+
+	if (TurretAimComponent)
+	{
+		TurretAimComponent->AddAimInput(MouseDelta);
+	}
+}
+
+
+
 

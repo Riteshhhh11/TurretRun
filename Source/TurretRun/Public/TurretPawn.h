@@ -6,6 +6,7 @@
 #include "GameFramework/Pawn.h"
 #include "TurretPawn.generated.h"
 
+struct FInputActionValue;
 UCLASS()
 class TURRETRUN_API ATurretPawn : public APawn
 {
@@ -26,22 +27,24 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Turret")
 	class USpringArmComponent* TurretSpringArm;
 	
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Turret")
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "TurretCamera")
 	class UCameraComponent* GunnerCamera;
 	
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Turret")
-	class UInputMappingContext* TurretInputMappingComponent;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Turret")
+	class UInputMappingContext* TurretInputMappingContext;
 	
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Turret")
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Turret")
 	class UInputAction* TurretAimAction;
 	
 	//Only for single player testing
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Turret")
+	UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "Turret")
 	class ATurretRunVehicle* TurretRunTestVehicle;
 	
 	// variables used by ABP_Turret
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Turret Aim")
 	float TurretYaw = 0.0f;
+	
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Turret Aim")
 	float TurretPitch = 0.0f;
 	
 	UFUNCTION()
