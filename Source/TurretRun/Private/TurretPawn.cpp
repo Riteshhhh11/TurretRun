@@ -74,27 +74,6 @@ void ATurretPawn::MountToVehicle(ATurretRunVehicle* turretVehicle)
 void ATurretPawn::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-	if (TurretSkeletalMesh &&
-	TurretSkeletalMesh->DoesSocketExist(TEXT("GunnerCameraSocket")))
-	{
-		const FRotator SocketRotation =
-			TurretSkeletalMesh->GetSocketRotation(
-				TEXT("GunnerCameraSocket")
-			);
-
-		if (GEngine)
-		{
-			GEngine->AddOnScreenDebugMessage(
-				100,
-				0.0f,
-				FColor::Yellow,
-				FString::Printf(
-					TEXT("Socket Rotation: %s"),
-					*SocketRotation.ToString()
-				)
-			);
-		}
-	}
 	
 	if (!TurretAimComponent)
 	{
