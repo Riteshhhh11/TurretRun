@@ -6,6 +6,8 @@
 #include "Components/ActorComponent.h"
 #include "TurretAimComponent.generated.h"
 
+class FLifetimeProperty;
+
 
 UCLASS( ClassGroup=(Custom), meta=(BlueprintSpawnableComponent) )
 class TURRETRUN_API UTurretAimComponent : public UActorComponent
@@ -37,8 +39,15 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "TurretAim")
 	float TurretPitch = 0.0f;
 
+	UPROPERTY(Replicated)
+	FVector2D ReplicatedTargetAim = FVector2D::ZeroVector;
+	
 	UFUNCTION()
 	void AddAimInput(const FVector2D& MouseDelta);
+	
+	UFUNCTION(Server, Unreliable)
+	void Server_SetAim(FVector2D DesiredAim);
+	virtual void GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const override;
 
 protected:
 	// Called when the game starts
@@ -51,6 +60,8 @@ public:
 private:
 	float TargetYaw = 0.0f;
 	float TargetPitch = 0.0f;
+	
+	float AimSendAccumulator = 0.0f;
 
 		
 };
