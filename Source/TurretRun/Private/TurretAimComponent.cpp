@@ -25,7 +25,7 @@ void UTurretAimComponent::GetLifetimeReplicatedProps(TArray<class FLifetimePrope
 
 void UTurretAimComponent::AddAimInput(const FVector2D& MouseDelta)
 {
-	TargetYaw = FMath::UnwindDegrees(TargetYaw + MouseDelta.X * MousePitchSensitivity);
+	TargetYaw = FMath::UnwindDegrees(TargetYaw + MouseDelta.X * MouseYawSensitivity);
 	TargetPitch = FMath::Clamp(TargetPitch-MouseDelta.Y * MousePitchSensitivity, MinPitch, MaxPitch);
 }
 

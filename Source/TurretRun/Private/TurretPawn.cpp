@@ -39,8 +39,8 @@ ATurretPawn::ATurretPawn()
 	
 	TurretAimComponent = CreateDefaultSubobject<UTurretAimComponent>(TEXT("TurretAimComponent"));
 	TurretSpringArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("GunnerSpringArm"));
-	TurretSpringArm->SetupAttachment(TurretSkeletalMesh,TEXT("GunnerCameraSocket")
-	);	TurretSpringArm->TargetArmLength = 350.0f;
+	TurretSpringArm->SetupAttachment(TurretSkeletalMesh,TEXT("GunnerCameraSocket"));
+	TurretSpringArm->TargetArmLength = 350.0f;
 	TurretSpringArm->bUsePawnControlRotation = false;
 	
 	GunnerCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("GunnerCamera"));
@@ -60,13 +60,13 @@ void ATurretPawn::BeginPlay()
 	}
 }
 
-void ATurretPawn::MountToVehicle(ATurretRunVehicle* turretVehicle)
+void ATurretPawn::MountToVehicle(ATurretRunVehicle* TurretVehicle)
 {
-	if (!turretVehicle || !turretVehicle->ChassisMesh)
+	if (!TurretVehicle || !TurretVehicle->ChassisMesh)
 	{
 		return;
 	}
-	AttachToComponent(turretVehicle->ChassisMesh, FAttachmentTransformRules::SnapToTargetNotIncludingScale,TEXT("TurretSocket"));
+	AttachToComponent(TurretVehicle->ChassisMesh, FAttachmentTransformRules::SnapToTargetNotIncludingScale,TEXT("TurretSocket"));
 }
 
 

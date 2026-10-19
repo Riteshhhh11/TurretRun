@@ -62,6 +62,4 @@ private:
 	float TargetPitch = 0.0f;
 	
 	float AimSendAccumulator = 0.0f;
-
-		
 };

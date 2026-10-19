@@ -48,7 +48,7 @@ public:
 	float TurretPitch = 0.0f;
 	
 	UFUNCTION()
-	void MountToVehicle(ATurretRunVehicle* turretVehicle);
+	void MountToVehicle(ATurretRunVehicle* TurretVehicle);
 	
 	UFUNCTION()
 	void AimTurret(const FInputActionValue& Value);
