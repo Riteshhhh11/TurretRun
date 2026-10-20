@@ -4,6 +4,11 @@
 #include "TurretPawn.h"
 #include "TurretRunVehicle.h"
 #include "TurretAimComponent.h"
+#include "GunComponent.h"
+#include "WeaponDataAsset.h"
+#include "Kismet/GameplayStatics.h"
+#include "GameFramework/DamageType.h"
+#include "DrawDebugHelpers.h"
 
 #include "Components/SceneComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -46,6 +51,8 @@ ATurretPawn::ATurretPawn()
 	GunnerCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("GunnerCamera"));
 	GunnerCamera->SetupAttachment(TurretSpringArm, USpringArmComponent::SocketName);
 	
+	PrimaryGun = CreateDefaultSubobject<UGunComponent>(TEXT("PrimaryGun"));
+	
 }
 
 // Called when the game starts or when spawned
@@ -82,6 +89,15 @@ void ATurretPawn::Tick(float DeltaTime)
 	
 	TurretYaw = TurretAimComponent->TurretYaw;
 	TurretPitch = TurretAimComponent->TurretPitch;
+	if (IsLocallyControlled() && bFireHeld && PrimaryGun && PrimaryGun->WeaponData && GetWorld())
+	{
+		const float Now = GetWorld()->GetTimeSeconds();
+		if (Now >= NextLocalFireTime)
+		{
+			NextLocalFireTime = Now + FMath::Max(PrimaryGun->WeaponData->FireInterval, 0.01f);
+			Server_Fire();
+		}
+	}
 }
 
 void ATurretPawn::PawnClientRestart()
@@ -109,6 +125,13 @@ void ATurretPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponen
 	{
 		EnhancedInput->BindAction(TurretAimAction, ETriggerEvent::Triggered, this, &ATurretPawn::AimTurret);
 	}
+	
+	if (EnhancedInput && FireAction)
+	{
+		EnhancedInput->BindAction(FireAction, ETriggerEvent::Triggered, this, &ATurretPawn::StartFire);
+		EnhancedInput->BindAction(FireAction, ETriggerEvent::Completed, this, &ATurretPawn::StopFire);
+		EnhancedInput->BindAction(FireAction, ETriggerEvent::Completed, this, &ATurretPawn::StopFire);
+	}
 }
 void ATurretPawn::AimTurret(const FInputActionValue& Value)
 {
@@ -125,6 +148,106 @@ void ATurretPawn::AimTurret(const FInputActionValue& Value)
 	if (TurretAimComponent)
 	{
 		TurretAimComponent->AddAimInput(MouseDelta);
+	}
+}
+void ATurretPawn::StartFire(const FInputActionValue& Value)
+{
+	bFireHeld = true;
+}
+
+void ATurretPawn::StopFire(const FInputActionValue& Value)
+{
+	bFireHeld = false;
+}
+
+void ATurretPawn::Server_Fire_Implementation()
+{
+	if (!HasAuthority() || !PrimaryGun || !PrimaryGun->WeaponData || !TurretSkeletalMesh || !GetWorld())
+	{
+		return;
+	}
+	
+	if (!TurretSkeletalMesh->DoesSocketExist(MuzzleSocket))
+	{
+		UE_LOG(
+		   LogTemp,
+		   Warning,
+		   TEXT("MuzzleSocket missing on turret!")
+	   );
+		return;
+	}
+	
+	//Server Validates ammo and cooldown
+	if (!PrimaryGun->TryConsumeShot())
+	{
+		return;
+	}
+	const UWeaponDataAsset* Weapon = PrimaryGun->WeaponData;
+	
+	//Get animated Muzzle position and direction
+	const FTransform Muzzle = TurretSkeletalMesh->GetSocketTransform(MuzzleSocket, RTS_World);
+	
+	const FVector Start = Muzzle.GetLocation();
+	
+	FVector Direction = Muzzle.GetUnitAxis(EAxis::X).GetSafeNormal();
+	
+	if (Direction.IsNearlyZero())
+	{
+		return;
+	}
+	if (Weapon -> SpreadDegrees > 0.0f)
+	{
+		Direction = FMath::VRandCone(Direction, FMath::DegreesToRadians(Weapon->SpreadDegrees));
+	}
+	
+	const FVector End = Start + Direction * Weapon->Range;
+	
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(TurretFire), false);
+	
+	//Dont shoot our own turret / vehicle
+	Params.AddIgnoredActor(this);
+	
+	if (AActor* Vehicle = GetAttachParentActor())
+	{
+		Params.AddIgnoredActor(Vehicle);
+	}
+	
+	FHitResult Hit;
+	
+	const bool bHit = GetWorld()->LineTraceSingleByObjectType(Hit, Start, End, WeaponTraceChannel.GetValue(), Params);
+	if (bHit && Hit.GetActor())
+	{
+		UClass* DamageClass =Weapon->DamageType? Weapon ->DamageType.Get() : UDamageType::StaticClass();
+		UGameplayStatics::ApplyPointDamage(Hit.GetActor(), Weapon->Damage, Direction, Hit, GetController(), this, DamageClass);
+		UE_LOG(
+			LogTemp,
+			Warning,
+			TEXT("Turret hit: %s"),
+			*Hit.GetActor()->GetName()
+		);
+	}
+	
+	//Show the shot in both player windows
+	NetMultiCastDebugShot(Start, bHit ? Hit.ImpactPoint : End, bHit);
+}
+
+void ATurretPawn::NetMultiCastDebugShot_Implementation(FVector TraceStart, FVector TraceEnd, bool bDidHit)
+{
+	if (!GetWorld())
+	{
+		return;
+	}
+	DrawDebugLine(GetWorld(), TraceStart, TraceEnd, bDidHit? FColor::Red: FColor::Green, false, 0.4f, 0, 2.0f);
+	if (bDidHit)
+	{
+		DrawDebugPoint(
+		   GetWorld(),
+		   TraceEnd,
+		   12.0f,
+		   FColor::Yellow,
+		   false,
+		   0.4f
+	   );
 	}
 }
 

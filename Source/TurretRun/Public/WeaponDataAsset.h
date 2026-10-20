@@ -10,7 +10,7 @@
 /**
  * 
  */
-UCLASS(Blueprintable)
+UCLASS(BlueprintType)
 class TURRETRUN_API UWeaponDataAsset : public UPrimaryDataAsset
 {
 	GENERATED_BODY()
