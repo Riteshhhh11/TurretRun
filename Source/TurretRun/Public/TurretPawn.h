@@ -54,7 +54,7 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon")
 	FName MuzzleSocket = TEXT("MuzzleSocket");
 	
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon");
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon")
 	TEnumAsByte<ECollisionChannel> WeaponTraceChannel = ECC_Visibility;
 	
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon Input")

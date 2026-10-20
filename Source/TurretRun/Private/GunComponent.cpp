@@ -21,7 +21,7 @@ void UGunComponent::BeginPlay()
 {
 	Super::BeginPlay();
 
-	if (GetOwner() || GetOwner()->HasAuthority() && WeaponData)
+	if (GetOwner() && GetOwner()->HasAuthority() && WeaponData)
 	{
 		CurrentAmmo = WeaponData->MagazineSize;
 	}	
@@ -36,9 +36,9 @@ void UGunComponent::GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& 
 
 bool UGunComponent::TryConsumeShot()
 {
-	if (!GetOwner() || GetOwner()->HasAuthority() || !WeaponData || !GetWorld())
+	if (!GetOwner() || !GetOwner()->HasAuthority() || !WeaponData || !GetWorld())
 	{
-		return false;
+		return true;
 	}
 	const float Now = GetWorld()->GetTimeSeconds();
 	if (Now < NextFireServerTime || CurrentAmmo == 0)

@@ -128,9 +128,9 @@ void ATurretPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponen
 	
 	if (EnhancedInput && FireAction)
 	{
-		EnhancedInput->BindAction(FireAction, ETriggerEvent::Triggered, this, &ATurretPawn::StartFire);
+		EnhancedInput->BindAction(FireAction, ETriggerEvent::Started, this, &ATurretPawn::StartFire);
 		EnhancedInput->BindAction(FireAction, ETriggerEvent::Completed, this, &ATurretPawn::StopFire);
-		EnhancedInput->BindAction(FireAction, ETriggerEvent::Completed, this, &ATurretPawn::StopFire);
+		EnhancedInput->BindAction(FireAction, ETriggerEvent::Canceled, this, &ATurretPawn::StopFire);
 	}
 }
 void ATurretPawn::AimTurret(const FInputActionValue& Value)
@@ -153,6 +153,11 @@ void ATurretPawn::AimTurret(const FInputActionValue& Value)
 void ATurretPawn::StartFire(const FInputActionValue& Value)
 {
 	bFireHeld = true;
+	UE_LOG(
+		LogTemp,
+		Warning,
+		TEXT("FIRE BUTTON PRESSED")
+	);
 }
 
 void ATurretPawn::StopFire(const FInputActionValue& Value)
@@ -162,6 +167,14 @@ void ATurretPawn::StopFire(const FInputActionValue& Value)
 
 void ATurretPawn::Server_Fire_Implementation()
 {
+	UE_LOG(
+	LogTemp,
+	Warning,
+	TEXT("SERVER FIRE CALLED - WeaponData: %s"),
+	PrimaryGun && PrimaryGun->WeaponData
+		? TEXT("VALID")
+		: TEXT("MISSING")
+);
 	if (!HasAuthority() || !PrimaryGun || !PrimaryGun->WeaponData || !TurretSkeletalMesh || !GetWorld())
 	{
 		return;
@@ -189,7 +202,7 @@ void ATurretPawn::Server_Fire_Implementation()
 	
 	const FVector Start = Muzzle.GetLocation();
 	
-	FVector Direction = Muzzle.GetUnitAxis(EAxis::X).GetSafeNormal();
+	FVector Direction = Muzzle.GetUnitAxis(EAxis::Y).GetSafeNormal();
 	
 	if (Direction.IsNearlyZero())
 	{
@@ -214,7 +227,7 @@ void ATurretPawn::Server_Fire_Implementation()
 	
 	FHitResult Hit;
 	
-	const bool bHit = GetWorld()->LineTraceSingleByObjectType(Hit, Start, End, WeaponTraceChannel.GetValue(), Params);
+	const bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, Start, End, WeaponTraceChannel.GetValue(), Params);
 	if (bHit && Hit.GetActor())
 	{
 		UClass* DamageClass =Weapon->DamageType? Weapon ->DamageType.Get() : UDamageType::StaticClass();
