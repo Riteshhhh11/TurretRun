@@ -129,14 +129,6 @@ void ATurretPawn::PawnClientRestart()
 		Subsystem->AddMappingContext(
 			TurretInputMappingContext, 1);
 	}
-
-	// Driving the vehicle assigned to this turret.
-	if (TurretRunTestVehicle &&
-		TurretRunTestVehicle->VehicleMappingContext)
-	{
-		Subsystem->AddMappingContext(
-			TurretRunTestVehicle->VehicleMappingContext, 0);
-	}
 }
 // Called to bind functionality to input
 void ATurretPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -161,38 +153,38 @@ void ATurretPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponen
 	*GetName(),
 	*GetNameSafe(TurretRunTestVehicle)
 );
-	if (EnhancedInput && TurretRunTestVehicle)
-	{
-		if (TurretRunTestVehicle->DriveAction)
-		{
-			EnhancedInput->BindAction(
-				TurretRunTestVehicle->DriveAction,
-				ETriggerEvent::Triggered,
-				TurretRunTestVehicle,
-				&ATurretRunVehicle::Drive);
-
-			EnhancedInput->BindAction(
-				TurretRunTestVehicle->DriveAction,
-				ETriggerEvent::Completed,
-				TurretRunTestVehicle,
-				&ATurretRunVehicle::Drive);
-		}
-
-		if (TurretRunTestVehicle->SteerAction)
-		{
-			EnhancedInput->BindAction(
-				TurretRunTestVehicle->SteerAction,
-				ETriggerEvent::Triggered,
-				TurretRunTestVehicle,
-				&ATurretRunVehicle::Steer);
-
-			EnhancedInput->BindAction(
-				TurretRunTestVehicle->SteerAction,
-				ETriggerEvent::Completed,
-				TurretRunTestVehicle,
-				&ATurretRunVehicle::Steer);
-		}
-	}
+	// if (EnhancedInput && TurretRunTestVehicle)
+	// {
+	// 	if (TurretRunTestVehicle->DriveAction)
+	// 	{
+	// 		EnhancedInput->BindAction(
+	// 			TurretRunTestVehicle->DriveAction,
+	// 			ETriggerEvent::Triggered,
+	// 			TurretRunTestVehicle,
+	// 			&ATurretRunVehicle::Drive);
+	//
+	// 		EnhancedInput->BindAction(
+	// 			TurretRunTestVehicle->DriveAction,
+	// 			ETriggerEvent::Completed,
+	// 			TurretRunTestVehicle,
+	// 			&ATurretRunVehicle::Drive);
+	// 	}
+	//
+	// 	if (TurretRunTestVehicle->SteerAction)
+	// 	{
+	// 		EnhancedInput->BindAction(
+	// 			TurretRunTestVehicle->SteerAction,
+	// 			ETriggerEvent::Triggered,
+	// 			TurretRunTestVehicle,
+	// 			&ATurretRunVehicle::Steer);
+	//
+	// 		EnhancedInput->BindAction(
+	// 			TurretRunTestVehicle->SteerAction,
+	// 			ETriggerEvent::Completed,
+	// 			TurretRunTestVehicle,
+	// 			&ATurretRunVehicle::Steer);
+	// 	}
+	// }
 }
 void ATurretPawn::AimTurret(const FInputActionValue& Value)
 {
