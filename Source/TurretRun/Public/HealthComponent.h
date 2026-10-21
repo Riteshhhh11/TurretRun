@@ -14,7 +14,8 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FTurretHealthChangedSignature,
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FTurretDeathSignature,
 	AActor*, DeadActor);
 
-
+class AController;
+class UDamageType;
 
 UCLASS( ClassGroup=(Combat), meta=(BlueprintSpawnableComponent) )
 class TURRETRUN_API UHealthComponent : public UActorComponent

@@ -11,11 +11,17 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
+#include "HealthComponent.h"
 
 
 // Sets default values
 ATurretRunVehicle::ATurretRunVehicle()
 {
+	bReplicates = true;
+	SetReplicateMovement(true);
+	
+	HealthComponent = CreateDefaultSubobject<UHealthComponent>(TEXT("HealthComponent"));
+	
 	ChassisMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ChassisMesh"));
 	RootComponent = ChassisMesh;
 
@@ -85,7 +91,17 @@ ATurretRunVehicle::ATurretRunVehicle()
 void ATurretRunVehicle::BeginPlay()
 {
 	Super::BeginPlay();
-
+	
+	if (HealthComponent)
+	{
+		if (HasAuthority())
+		{
+			HealthComponent->MaxHealth = FMath::Max(HealthComponent->MaxHealth, 1.0f);
+			HealthComponent->CurrentHealth = HealthComponent->MaxHealth;
+		}
+		HealthComponent->OnDeath.AddDynamic(this, &ATurretRunVehicle::HandleVehicleDeath);
+	}
+	
 	if (APlayerController* PlayerController = Cast<APlayerController>(GetController()))
 	{
 		if (UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<
@@ -94,6 +110,39 @@ void ATurretRunVehicle::BeginPlay()
 			Subsystem->AddMappingContext(VehicleMappingContext, 0);
 		}
 	}
+}
+
+void ATurretRunVehicle::HandleVehicleDeath(AActor* DeadActor)
+{
+	if (DeadActor != this || !ChassisMesh)
+	{
+		return;
+	}
+	
+	// Stop Accepting driving Input
+	ForwardInput = 0.0f;
+	RightInput = 0.0f;
+	CurrentThrottle = 0.0f;
+	CurrentSteeringInput = 0.0f;
+	
+	// Disable the driver's input where applicable
+	if (APlayerController* PlayerController = Cast<APlayerController>(GetController()))
+	{
+		DisableInput(PlayerController);
+	}
+	
+	// Stop physics
+	ChassisMesh->SetPhysicsLinearVelocity(FVector::Zero());
+	ChassisMesh->SetPhysicsAngularVelocityInDegrees(FVector::Zero());
+	
+	ChassisMesh -> SetSimulatePhysics(false);
+	
+	UE_LOG(
+	   LogTemp,
+	   Warning,
+	   TEXT("%s has been destroyed!"),
+	   *GetName()
+   );
 }
 
 // Called every frame
@@ -297,6 +346,14 @@ void ATurretRunVehicle::SetupPlayerInputComponent(UInputComponent* PlayerInputCo
 void ATurretRunVehicle::Drive(const FInputActionValue& Value)
 {
 	ForwardInput = Value.Get<float>();
+	
+	UE_LOG(
+	   LogTemp,
+	   Warning,
+	   TEXT("[DRIVE INPUT] Vehicle: %s | Input: %.2f"),
+	   *GetName(),
+	   ForwardInput
+   );
 }
 
 void ATurretRunVehicle::Steer(const FInputActionValue& Value)

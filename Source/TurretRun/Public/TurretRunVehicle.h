@@ -120,6 +120,9 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Input")
 	class UInputAction* SteerAction;
 	
+	UPROPERTY()
+	class UHealthComponent* HealthComponent;
+	
 	UFUNCTION(BlueprintCallable)
 	void Drive(const FInputActionValue& value);
 	
@@ -141,6 +144,9 @@ private:
 protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
+	
+	UFUNCTION()
+	void HandleVehicleDeath(AActor* DeadActor);
 
 public:	
 	// Called every frame
