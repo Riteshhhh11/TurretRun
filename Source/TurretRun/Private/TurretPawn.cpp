@@ -67,13 +67,51 @@ void ATurretPawn::BeginPlay()
 	}
 }
 
-void ATurretPawn::MountToVehicle(ATurretRunVehicle* TurretVehicle)
+void ATurretPawn::CalcCamera(
+	float DeltaTime,
+	FMinimalViewInfo& OutResult)
 {
-	if (!TurretVehicle || !TurretVehicle->ChassisMesh)
+	if (IsValid(GunnerCamera))
+	{
+		GunnerCamera->GetCameraView(
+			DeltaTime,
+			OutResult
+		);
+		return;
+	}
+
+	Super::CalcCamera(DeltaTime, OutResult);
+}
+
+void ATurretPawn::MountToVehicle(
+	ATurretRunVehicle* TurretVehicle)
+{
+	if (!HasAuthority() ||
+		!IsValid(TurretVehicle) ||
+		!IsValid(TurretVehicle->ChassisMesh))
 	{
 		return;
 	}
-	AttachToComponent(TurretVehicle->ChassisMesh, FAttachmentTransformRules::SnapToTargetNotIncludingScale,TEXT("TurretSocket"));
+
+	const bool bMounted = AttachToComponent(
+		TurretVehicle->ChassisMesh,
+		FAttachmentTransformRules::SnapToTargetNotIncludingScale,
+		TEXT("TurretSocket")
+	);
+
+	UE_LOG(LogTemp, Warning,
+		TEXT("[TURRET MOUNT] Turret=%s Desired=%s Actual=%s Success=%s"),
+		*GetNameSafe(this),
+		*GetNameSafe(TurretVehicle),
+		*GetNameSafe(GetAttachParentActor()),
+		bMounted ? TEXT("YES") : TEXT("NO")
+	);
+
+	if (bMounted)
+	{
+		ForceNetUpdate();
+		TurretVehicle->ForceNetUpdate();
+	}
 }
 
 
@@ -81,6 +119,36 @@ void ATurretPawn::MountToVehicle(ATurretRunVehicle* TurretVehicle)
 void ATurretPawn::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	if (IsLocallyControlled() && GetWorld())
+	{
+		static float NextDebugTime = 0.f;
+
+		if (GetWorld()->GetTimeSeconds() >= NextDebugTime)
+		{
+			NextDebugTime = GetWorld()->GetTimeSeconds() + 2.f;
+
+			APlayerController* PC =
+				Cast<APlayerController>(GetController());
+
+			FVector ViewLocation = FVector::ZeroVector;
+			FRotator ViewRotation = FRotator::ZeroRotator;
+
+			if (PC)
+			{
+				PC->GetPlayerViewPoint(ViewLocation, ViewRotation);
+			}
+
+			UE_LOG(LogTemp, Warning,
+				TEXT("[GUNNER POSITION] AttachedTo=%s | Pawn=%s | Camera=%s | ActualView=%s | Mapping=%s"),
+				*GetNameSafe(GetAttachParentActor()),
+				*GetActorLocation().ToString(),
+				GunnerCamera
+					? *GunnerCamera->GetComponentLocation().ToString()
+					: TEXT("None"),
+				*ViewLocation.ToString(),
+				*GetNameSafe(TurretInputMappingContext));
+		}
+	}
 	
 	if (!TurretAimComponent)
 	{
@@ -112,6 +180,18 @@ void ATurretPawn::PawnClientRestart()
 	{
 		return;
 	}
+	if (GunnerCamera)
+    {
+        GunnerCamera->SetActive(true);
+    }
+    
+    PlayerController->SetViewTarget(this);
+	
+	UE_LOG(LogTemp, Warning,
+        TEXT("[GUNNER VIEW] Pawn=%s | ViewTarget=%s | CameraActive=%d"),
+        *GetNameSafe(PlayerController->GetPawn()),
+        *GetNameSafe(PlayerController->GetViewTarget()),
+        GunnerCamera && GunnerCamera->IsActive() ? 1 : 0);
 
 	UEnhancedInputLocalPlayerSubsystem* Subsystem =
 		ULocalPlayer::GetSubsystem<
@@ -153,38 +233,6 @@ void ATurretPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponen
 	*GetName(),
 	*GetNameSafe(TurretRunTestVehicle)
 );
-	// if (EnhancedInput && TurretRunTestVehicle)
-	// {
-	// 	if (TurretRunTestVehicle->DriveAction)
-	// 	{
-	// 		EnhancedInput->BindAction(
-	// 			TurretRunTestVehicle->DriveAction,
-	// 			ETriggerEvent::Triggered,
-	// 			TurretRunTestVehicle,
-	// 			&ATurretRunVehicle::Drive);
-	//
-	// 		EnhancedInput->BindAction(
-	// 			TurretRunTestVehicle->DriveAction,
-	// 			ETriggerEvent::Completed,
-	// 			TurretRunTestVehicle,
-	// 			&ATurretRunVehicle::Drive);
-	// 	}
-	//
-	// 	if (TurretRunTestVehicle->SteerAction)
-	// 	{
-	// 		EnhancedInput->BindAction(
-	// 			TurretRunTestVehicle->SteerAction,
-	// 			ETriggerEvent::Triggered,
-	// 			TurretRunTestVehicle,
-	// 			&ATurretRunVehicle::Steer);
-	//
-	// 		EnhancedInput->BindAction(
-	// 			TurretRunTestVehicle->SteerAction,
-	// 			ETriggerEvent::Completed,
-	// 			TurretRunTestVehicle,
-	// 			&ATurretRunVehicle::Steer);
-	// 	}
-	// }
 }
 void ATurretPawn::AimTurret(const FInputActionValue& Value)
 {

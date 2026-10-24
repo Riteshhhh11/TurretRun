@@ -147,6 +147,8 @@ protected:
 	
 	UFUNCTION()
 	void HandleVehicleDeath(AActor* DeadActor);
+	
+	virtual void PawnClientRestart() override;
 
 public:	
 	// Called every frame

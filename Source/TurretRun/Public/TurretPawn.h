@@ -72,6 +72,11 @@ public:
 	UFUNCTION()
 	void AimTurret(const FInputActionValue& Value);
 	
+	UFUNCTION()
+	virtual void CalcCamera(
+	float DeltaTime,
+	FMinimalViewInfo& OutResult) override;
+	
 protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;

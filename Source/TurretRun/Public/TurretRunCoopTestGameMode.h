@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "TimerManager.h"
 #include "GameFramework/GameModeBase.h"
 #include "TurretRunCoopTestGameMode.generated.h"
 
@@ -18,7 +19,16 @@ public:
 	
 protected:
 	virtual void HandleStartingNewPlayer_Implementation(APlayerController *NewPlayerController) override;
+	virtual void BeginPlay() override;
 	
 protected:
 	int32 NextPlayerIndex;
+	TArray<TObjectPtr<APlayerController>> PendingPlayers;
+	
+	bool bReadyToAssign = false;
+	int32 RetryAttempts = 0;
+	
+	FTimerHandle PossessionRetryTimer;
+	
+	void AssignPendingPlayers();
 };

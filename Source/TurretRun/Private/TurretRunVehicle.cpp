@@ -101,15 +101,6 @@ void ATurretRunVehicle::BeginPlay()
 		}
 		HealthComponent->OnDeath.AddDynamic(this, &ATurretRunVehicle::HandleVehicleDeath);
 	}
-	
-	if (APlayerController* PlayerController = Cast<APlayerController>(GetController()))
-	{
-		if (UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<
-			UEnhancedInputLocalPlayerSubsystem>(PlayerController->GetLocalPlayer()))
-		{
-			Subsystem->AddMappingContext(VehicleMappingContext, 0);
-		}
-	}
 }
 
 void ATurretRunVehicle::HandleVehicleDeath(AActor* DeadActor)
@@ -369,4 +360,32 @@ void ATurretRunVehicle::AimTurret(const FInputActionValue& Value)
 	
 	TargetTurretPitch = FMath::Clamp(TargetTurretPitch - MouseDelta.Y * MousePitchSensitivity, MinTurretPitch, MaxTurretPitch);
 	
+}
+
+void ATurretRunVehicle::PawnClientRestart()
+{
+	Super::PawnClientRestart();
+
+	APlayerController* PC =
+		Cast<APlayerController>(GetController());
+
+	if (!PC || !PC->GetLocalPlayer())
+	{
+		return;
+	}
+
+	UEnhancedInputLocalPlayerSubsystem* Subsystem =
+		ULocalPlayer::GetSubsystem<
+			UEnhancedInputLocalPlayerSubsystem>(
+				PC->GetLocalPlayer());
+
+	if (Subsystem && VehicleMappingContext)
+	{
+		Subsystem->AddMappingContext(
+			VehicleMappingContext, 0);
+
+		UE_LOG(LogTemp, Warning,
+			TEXT("[DRIVER INPUT] Mapping added to %s"),
+			*GetName());
+	}
 }
