@@ -141,6 +141,8 @@ private:
 	
 	float TargetTurretYaw = 0.0f;
 	float TargetTurretPitch = 0.0f;
+	
+	float NetworkInputSendAccumulator = 0.0f;
 protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
@@ -149,6 +151,9 @@ protected:
 	void HandleVehicleDeath(AActor* DeadActor);
 	
 	virtual void PawnClientRestart() override;
+	
+	UFUNCTION(Server, Unreliable)
+	void Server_SetDriveInput(float ThrottleInput, float SteeringInput);
 
 public:	
 	// Called every frame

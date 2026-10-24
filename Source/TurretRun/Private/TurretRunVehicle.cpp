@@ -17,6 +17,7 @@
 // Sets default values
 ATurretRunVehicle::ATurretRunVehicle()
 {
+	PrimaryActorTick.bCanEverTick = true;
 	bReplicates = true;
 	SetReplicateMovement(true);
 	
@@ -84,7 +85,6 @@ ATurretRunVehicle::ATurretRunVehicle()
 	FollowCamera->SetupAttachment(SpringArm, USpringArmComponent::SocketName);
 
 	// Set this pawn to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
-	PrimaryActorTick.bCanEverTick = true;
 }
 
 // Called when the game starts or when spawned
@@ -141,6 +141,21 @@ void ATurretRunVehicle::HandleVehicleDeath(AActor* DeadActor)
 void ATurretRunVehicle::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	if (IsLocallyControlled() && !HasAuthority())
+	{
+		NetworkInputSendAccumulator += DeltaTime;
+		
+		if (NetworkInputSendAccumulator >= 0.05f)
+		{
+			NetworkInputSendAccumulator = 0.0f;
+			Server_SetDriveInput(ForwardInput, RightInput);
+		}
+	}
+	
+	if (!HasAuthority())
+	{
+		return;
+	}
 	
 	TurretYaw = FMath::FInterpTo(TurretYaw, TargetTurretYaw, DeltaTime, TurretAimSmoothness);
 	TurretPitch = FMath::FInterpTo(TurretPitch, TargetTurretPitch, DeltaTime, TurretAimSmoothness); 
@@ -350,6 +365,25 @@ void ATurretRunVehicle::Drive(const FInputActionValue& Value)
 void ATurretRunVehicle::Steer(const FInputActionValue& Value)
 {
 	RightInput = Value.Get<float>();
+}
+
+void ATurretRunVehicle::Server_SetDriveInput_Implementation(float ThrottleInput, float SteeringInput)
+{
+	if (!FMath::IsFinite(ThrottleInput) || !FMath::IsFinite(SteeringInput))
+	{
+		return;
+	}
+	
+	const float SafeThrottle = FMath::Clamp(ThrottleInput, -1.0f, 1.0f);
+	const float SafeSteer = FMath::Clamp(SteeringInput, -1.0f, 1.0f);
+	
+	if (!FMath::IsNearlyEqual(ForwardInput, SafeThrottle) || !FMath::IsNearlyEqual(RightInput, SafeSteer))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[REMOTE DRIVER SERVER] Vehicle=%s Throttle=%.2f Steering=%.2f"), *GetNameSafe(this), SafeThrottle, SafeSteer);
+	}
+	
+	ForwardInput = SafeThrottle;
+	RightInput = SafeSteer;
 }
 
 void ATurretRunVehicle::AimTurret(const FInputActionValue& Value)
