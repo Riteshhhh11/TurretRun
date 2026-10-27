@@ -115,11 +115,11 @@ void ATurretRunCoopTestGameMode::AssignPendingPlayers()
 
         if (NextPlayerIndex == 0)
         {
-            TargetPawn = PlayerTurret;
+            TargetPawn = PlayerTurret->TurretRunTestVehicle;
         }
         else if (NextPlayerIndex == 1)
         {
-            TargetPawn = PlayerTurret->TurretRunTestVehicle;
+            TargetPawn = PlayerTurret;
         }
         else
         {
