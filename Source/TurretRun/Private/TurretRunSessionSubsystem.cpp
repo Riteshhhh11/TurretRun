@@ -198,7 +198,6 @@ void UTurretRunSessionSubsystem::Deinitialize()
 		{
 			SessionInterface->ClearOnCreateSessionCompleteDelegate_Handle(CreateHandle);
 		}
-		
 		if (FindHandle.IsValid())
 		{
 			SessionInterface->ClearOnFindSessionsCompleteDelegate_Handle(FindHandle);
